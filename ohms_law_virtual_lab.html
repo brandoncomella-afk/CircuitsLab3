@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab 3: Ohm's Law — Virtual Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --paper: #fffef9;
+    --ink: #1a1a18;
+    --muted: #6b6b5e;
+    --border: #d4d0c4;
+    --accent: #2a5fa5;
+    --accent-light: #e8eff9;
+    --accent-mid: #5b8dd6;
+    --grid: #d8e4f5;
+    --red: #c0392b;
+    --green: #1e7c42;
+    --gold: #b8860b;
+    --success-bg: #eef8f1;
+    --warn-bg: #fff8e1;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .lab-header {
+    background: var(--accent);
+    color: white;
+    padding: 20px 40px;
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+  }
+  .lab-header .mono { font-family: 'Space Mono', monospace; font-size: 11px; opacity: 0.7; letter-spacing: 0.08em; }
+  .lab-header h1 { font-size: 22px; font-weight: 500; }
+
+  .name-row {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 40px;
+    display: flex; gap: 32px; align-items: center; flex-wrap: wrap;
+  }
+  .name-row label { font-size: 13px; color: var(--muted); margin-right: 6px; }
+  .name-row input {
+    border: none; border-bottom: 1.5px solid var(--border); background: none;
+    font-family: 'Space Mono', monospace; font-size: 13px; color: var(--ink);
+    padding: 2px 4px; outline: none; width: 180px;
+  }
+  .name-row input:focus { border-bottom-color: var(--accent); }
+
+  .content { max-width: 900px; margin: 0 auto; padding: 32px 24px 80px; }
+
+  .section {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .section-header {
+    background: var(--ink);
+    color: white;
+    padding: 8px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .section-body { padding: 20px 24px; }
+
+  p { line-height: 1.7; font-size: 15px; color: var(--ink); }
+  p + p { margin-top: 10px; }
+
+  .bullet-list { margin: 12px 0 0 0; padding-left: 20px; }
+  .bullet-list li { font-size: 15px; line-height: 1.7; margin-bottom: 4px; }
+
+  /* Circuit simulator */
+  .circuit-area {
+    background: #f9f7f2;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .controls-row {
+    display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 20px;
+  }
+
+  .control-group { display: flex; flex-direction: column; gap: 6px; }
+  .control-group label { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; letter-spacing: 0.05em; }
+
+  .resistor-select {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .r-btn {
+    padding: 6px 14px; border: 1.5px solid var(--border); border-radius: 4px;
+    background: white; font-family: 'Space Mono', monospace; font-size: 12px;
+    cursor: pointer; transition: all 0.15s; color: var(--ink);
+  }
+  .r-btn:hover { border-color: var(--accent-mid); }
+  .r-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+  .voltage-slider-wrap { display: flex; align-items: center; gap: 12px; }
+  input[type=range] {
+    -webkit-appearance: none; width: 200px; height: 4px; background: var(--border); border-radius: 2px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer;
+  }
+  .readout {
+    font-family: 'Space Mono', monospace; font-size: 18px; font-weight: 700;
+    color: var(--accent); min-width: 60px;
+  }
+  .readout-small { font-family: 'Space Mono', monospace; font-size: 13px; color: var(--ink); }
+
+  /* Instrument displays */
+  .instruments {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  }
+  .instrument {
+    border: 2px solid var(--border); border-radius: 8px; padding: 12px 18px;
+    background: #1a1a18; color: #7ecf7e; font-family: 'Space Mono', monospace;
+    min-width: 140px;
+  }
+  .instrument .inst-label { font-size: 10px; letter-spacing: 0.1em; color: #888; text-transform: uppercase; margin-bottom: 4px; }
+  .instrument .inst-value { font-size: 26px; font-weight: 700; }
+  .instrument .inst-unit { font-size: 12px; color: #aaa; margin-top: 2px; }
+  .instrument.red-display { color: #ff6b6b; }
+
+  .measure-btn {
+    padding: 10px 24px; background: var(--accent); color: white;
+    border: none; border-radius: 4px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; font-weight: 500; transition: background 0.15s;
+  }
+  .measure-btn:hover { background: #1e4f94; }
+  .measure-btn:active { background: #173d72; }
+
+  /* Data table */
+  .data-table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    background: var(--ink); color: white; padding: 8px 12px;
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.06em;
+    text-align: left; font-weight: 400;
+  }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-family: 'Space Mono', monospace; font-size: 13px; }
+  tr:hover td { background: var(--accent-light); }
+  .td-num { color: var(--accent); font-weight: 700; }
+  .del-btn { background: none; border: none; color: var(--red); cursor: pointer; font-size: 14px; padding: 2px 6px; }
+  .del-btn:hover { background: #fdf0ef; border-radius: 3px; }
+  .empty-row td { color: var(--muted); font-style: italic; text-align: center; padding: 20px; font-family: 'DM Sans', sans-serif; font-size: 14px; }
+
+  /* Chart */
+  .chart-container { position: relative; width: 100%; height: 340px; }
+
+  /* Prediction textarea */
+  .predict-box {
+    background: var(--warn-bg);
+    border: 1px solid #e8d87a;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .predict-box p { font-size: 14px; color: #7a6200; margin-bottom: 8px; font-style: italic; }
+
+  .sketch-canvas-wrap {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+  }
+  #sketchCanvas { display: block; cursor: crosshair; width: 100%; touch-action: none; }
+  .sketch-toolbar {
+    display: flex; gap: 8px; align-items: center; padding: 8px 12px;
+    border-bottom: 1px solid var(--border); background: #f9f7f2;
+  }
+  .sketch-toolbar button {
+    padding: 4px 10px; border: 1px solid var(--border); border-radius: 3px; background: white;
+    font-size: 12px; cursor: pointer; color: var(--ink);
+  }
+  .sketch-toolbar button:hover { background: var(--accent-light); }
+
+  /* Written response fields */
+  .response-field {
+    width: 100%; border: 1px solid var(--border); border-radius: 4px;
+    padding: 10px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    line-height: 1.6; color: var(--ink); background: white; resize: vertical; outline: none;
+    min-height: 80px;
+  }
+  .response-field:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(42,95,165,0.12); }
+
+  .question-label {
+    font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 8px; display: block;
+    font-family: 'Space Mono', monospace; letter-spacing: 0.03em;
+  }
+
+  /* Slope calculator */
+  .slope-calc {
+    background: var(--success-bg);
+    border: 1px solid #b5d9c2;
+    border-radius: 6px;
+    padding: 16px 20px;
+  }
+  .slope-calc p { font-size: 14px; margin-bottom: 12px; color: #1e5c36; }
+  .calc-inputs { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .calc-inputs input {
+    width: 100px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px;
+    font-family: 'Space Mono', monospace; font-size: 13px; text-align: center; outline: none;
+  }
+  .calc-inputs input:focus { border-color: var(--green); }
+  .calc-inputs span { color: var(--muted); font-size: 13px; }
+  .slope-result {
+    font-family: 'Space Mono', monospace; font-size: 16px; font-weight: 700; color: var(--green);
+    background: white; border: 1px solid #b5d9c2; border-radius: 4px; padding: 8px 16px; display: inline-block;
+  }
+
+  /* Percent difference */
+  .percent-calc {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px;
+  }
+  .percent-calc input {
+    width: 100px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px;
+    font-family: 'Space Mono', monospace; font-size: 13px; text-align: center; outline: none;
+  }
+  .pct-result {
+    font-family: 'Space Mono', monospace; font-size: 15px; font-weight: 700; color: var(--accent);
+    background: var(--accent-light); border-radius: 4px; padding: 6px 14px;
+  }
+
+  /* Ohm's law display */
+  .ohm-equation {
+    font-size: 28px; font-family: 'Space Mono', monospace; font-weight: 700;
+    color: var(--accent); text-align: center; padding: 16px; letter-spacing: 0.04em;
+  }
+
+  /* Extension toggle */
+  .extension-toggle {
+    display: flex; align-items: center; gap: 10px; cursor: pointer; padding: 12px 0; user-select: none;
+  }
+  .toggle-switch {
+    width: 36px; height: 20px; background: var(--border); border-radius: 10px; position: relative; transition: background 0.2s;
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch::after {
+    content: ''; position: absolute; width: 14px; height: 14px; background: white; border-radius: 50%;
+    top: 3px; left: 3px; transition: left 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+  .toggle-switch.on::after { left: 19px; }
+  .extension-section { display: none; }
+  .extension-section.visible { display: block; }
+
+  .step-num {
+    display: inline-block; background: var(--accent); color: white; font-family: 'Space Mono', monospace;
+    font-size: 11px; border-radius: 3px; padding: 2px 7px; margin-right: 8px; letter-spacing: 0.04em;
+  }
+
+  .info-box {
+    background: var(--accent-light);
+    border-left: 3px solid var(--accent);
+    padding: 12px 16px;
+    margin: 12px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .info-box p { font-size: 14px; color: #1e3d6e; }
+
+  .circuit-svg { display: block; margin: 0 auto; }
+
+  @media (max-width: 600px) {
+    .lab-header { padding: 16px 20px; }
+    .content { padding: 20px 12px 60px; }
+    .name-row { padding: 10px 20px; }
+  }
+
+  .print-btn {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--accent); color: white; border: none; border-radius: 50px;
+    padding: 12px 22px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(42,95,165,0.3); z-index: 100;
+  }
+  .print-btn:hover { background: #1e4f94; }
+
+  @media print {
+    .print-btn, .measure-btn, .del-btn, input[type=range], .r-btn, .measure-btn { display: none !important; }
+    body { background: white; }
+    .content { padding: 0; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="lab-header">
+  <div>
+    <div class="mono">Physics 205 · E3 · Virtual Lab</div>
+    <h1>Lab 3: Ohm's Law</h1>
+  </div>
+</div>
+
+<div class="name-row">
+  <div><label>Name:</label><input type="text" placeholder="your name" id="studentName"></div>
+  <div><label>Date:</label><input type="text" placeholder="date" id="labDate" style="width:120px"></div>
+  <div><label>Period:</label><input type="text" placeholder="pd" id="labPeriod" style="width:60px"></div>
+</div>
+
+<div class="content">
+
+  <!-- PURPOSE -->
+  <div class="section">
+    <div class="section-header">Purpose</div>
+    <div class="section-body">
+      <p>To investigate the relationship between potential difference and current for a simple circuit with constant resistance.</p>
+    </div>
+  </div>
+
+  <!-- PRE-LAB -->
+  <div class="section">
+    <div class="section-header">Pre-Lab Discussion</div>
+    <div class="section-body">
+      <p>In the previous labs you investigated how a battery maintains a charge imbalance and how that imbalance drives current through a circuit. Recall that:</p>
+      <ul class="bullet-list">
+        <li>The battery does work to maintain a separation of charge, creating an electric field throughout the circuit.</li>
+        <li>The stronger the field (larger potential difference), the greater the force on the mobile charge carriers.</li>
+        <li>The greater the force, the greater the flow rate (current).</li>
+      </ul>
+      <br>
+      <p>In this lab you will explore the quantitative relationship between the potential difference (ΔV) across a resistor and the current (I) through it.</p>
+
+      <div class="info-box" style="margin-top:16px; display:flex; gap:24px; flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:13px; font-family:'Space Mono',monospace;">VOLTMETER</strong>
+          <p>Connect <em>across</em> (in parallel with) the component you are measuring. This measures ΔV.</p>
+        </div>
+        <div>
+          <strong style="font-size:13px; font-family:'Space Mono',monospace;">AMMETER</strong>
+          <p>Connect <em>in line</em> (in series) with the circuit. This measures current I.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PREDICTION — moved before circuit -->
+  <div class="section">
+    <div class="section-header">Step 2 — Prediction</div>
+    <div class="section-body">
+      <div class="predict-box">
+        <p>Before collecting data, predict what you think the graph of ΔV (vertical) vs. I (horizontal) will look like. Sketch your prediction on the axes below, then explain your reasoning.</p>
+      </div>
+      <div class="sketch-canvas-wrap">
+        <div class="sketch-toolbar">
+          <button id="penBtn">✏ Pen</button>
+          <button id="clearSketch" style="color:var(--red)">✕ Clear</button>
+          <span style="font-size:11px; color:var(--muted); margin-left:4px;">Draw your predicted ΔV vs. I graph</span>
+        </div>
+        <canvas id="sketchCanvas" width="800" height="220"></canvas>
+      </div>
+      <br>
+      <label class="question-label">Explain your prediction:</label>
+      <textarea class="response-field" placeholder="Why do you think the graph will look like that? Think about how voltage and current should be related..."></textarea>
+    </div>
+  </div>
+
+  <!-- VIRTUAL CIRCUIT -->
+  <div class="section">
+    <div class="section-header">Virtual Circuit &amp; Data Collection</div>
+    <div class="section-body">
+
+      <p style="margin-bottom:16px;"><span class="step-num">STEP 1</span> The circuit is shown below. Use the controls to set your resistor and adjust the voltage, then click <strong>Record Reading</strong> to add a data point.</p>
+
+      <!-- Circuit diagram SVG -->
+      <div style="text-align:center; margin-bottom:20px;">
+        <svg class="circuit-svg" viewBox="0 0 460 180" width="460" height="180" style="max-width:100%;">
+          <!-- wires -->
+          <line x1="50" y1="80" x2="50" y2="140" stroke="#333" stroke-width="2.5"/>
+          <line x1="50" y1="140" x2="410" y2="140" stroke="#333" stroke-width="2.5"/>
+          <line x1="410" y1="140" x2="410" y2="80" stroke="#333" stroke-width="2.5"/>
+          <line x1="310" y1="80" x2="410" y2="80" stroke="#333" stroke-width="2.5"/>
+          <line x1="50" y1="80" x2="120" y2="80" stroke="#333" stroke-width="2.5"/>
+          <!-- ammeter wire segment -->
+          <line x1="160" y1="80" x2="200" y2="80" stroke="#333" stroke-width="2.5"/>
+          <!-- resistor wire -->
+          <line x1="245" y1="80" x2="310" y2="80" stroke="#333" stroke-width="2.5"/>
+          <!-- Ammeter circle -->
+          <circle cx="140" cy="80" r="20" fill="white" stroke="#1e7c42" stroke-width="2"/>
+          <text x="140" y="85" text-anchor="middle" font-size="14" font-weight="700" fill="#1e7c42" font-family="Space Mono,monospace">A</text>
+          <!-- Battery/Supply -->
+          <rect x="30" y="55" width="40" height="50" rx="4" fill="#fff8e1" stroke="#b8860b" stroke-width="2"/>
+          <text x="50" y="79" text-anchor="middle" font-size="9" fill="#7a6200" font-family="Space Mono,monospace">POWER</text>
+          <text x="50" y="90" text-anchor="middle" font-size="9" fill="#7a6200" font-family="Space Mono,monospace">SUPPLY</text>
+          <!-- Resistor -->
+          <rect x="200" y="68" width="50" height="24" rx="4" fill="#fff" stroke="#2a5fa5" stroke-width="2"/>
+          <text x="225" y="84" text-anchor="middle" font-size="10" fill="#2a5fa5" font-family="Space Mono,monospace" id="circuitRval">R</text>
+          <!-- Voltmeter -->
+          <line x1="225" y1="68" x2="225" y2="40" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="200" y1="40" x2="250" y2="40" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="200" y1="40" x2="200" y2="68" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <circle cx="225" cy="28" r="16" fill="white" stroke="#c0392b" stroke-width="2"/>
+          <text x="225" y="33" text-anchor="middle" font-size="14" font-weight="700" fill="#c0392b" font-family="Space Mono,monospace">V</text>
+          <!-- supply voltage label -->
+          <text x="50" y="165" text-anchor="middle" font-size="11" fill="#7a6200" font-family="Space Mono,monospace" id="voltageLabel">ΔV = 0.0 V</text>
+          <!-- ammeter reading label -->
+          <text x="140" y="118" text-anchor="middle" font-size="11" fill="#1e7c42" font-family="Space Mono,monospace" id="currentLabel">I = 0.000 A</text>
+        </svg>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-row">
+        <div class="control-group">
+          <label>Select Resistor (Resistor 1)</label>
+          <div class="resistor-select" id="rButtons">
+            <button class="r-btn" data-r="10">10 Ω</button>
+            <button class="r-btn active" data-r="22">22 Ω</button>
+            <button class="r-btn" data-r="33">33 Ω</button>
+            <button class="r-btn" data-r="47">47 Ω</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <label>Power Supply Voltage</label>
+          <div class="voltage-slider-wrap">
+            <input type="range" min="0" max="12" step="0.5" value="0" id="voltageSlider">
+            <span class="readout" id="voltageReadout">0.0 V</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="instruments">
+        <div class="instrument">
+          <div class="inst-label">Voltmeter (ΔV)</div>
+          <div class="inst-value" id="dmm_v">0.00</div>
+          <div class="inst-unit">volts</div>
+        </div>
+        <div class="instrument red-display">
+          <div class="inst-label">Ammeter (I)</div>
+          <div class="inst-value" id="dmm_a">0.000</div>
+          <div class="inst-unit">amperes</div>
+        </div>
+      </div>
+
+      <button class="measure-btn" id="recordBtn">⊕ Record Reading</button>
+
+      <div style="margin-top:20px;">
+        <p style="margin-bottom:10px; font-size:14px;"><span class="step-num">DATA TABLE</span> Resistor 1 — R = <span id="tableRval" style="font-family:'Space Mono',monospace; font-weight:700; color:var(--accent)">22</span> Ω</p>
+        <div class="data-table-wrap">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>ΔV (V)</th>
+                <th>I (A)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="dataBody">
+              <tr class="empty-row"><td colspan="4">No data yet — use the controls above and click Record Reading</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GRAPH -->
+  <div class="section">
+    <div class="section-header">Steps 4–5 — Graph &amp; Best-Fit Line</div>
+    <div class="section-body">
+      <p style="margin-bottom:16px;">Your data points are plotted below. A best-fit line is drawn automatically once you have at least 2 points.</p>
+      <div class="chart-container">
+        <canvas id="myChart" role="img" aria-label="Scatter plot of voltage vs current for Ohm's Law lab. Best-fit line is drawn when enough data is collected.">Plot of ΔV vs. I</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLOPE -->
+  <div class="section">
+    <div class="section-header">Step 5 — Slope Calculation</div>
+    <div class="section-body">
+      <p style="margin-bottom:16px;">Choose two points <em>on the best-fit line</em> (not necessarily data points) and calculate the slope below.</p>
+      <div class="slope-calc">
+        <p>slope = (ΔV₂ − ΔV₁) / (I₂ − I₁)</p>
+        <div class="calc-inputs">
+          <span>ΔV₂</span><input type="number" id="v2" placeholder="V" step="0.01">
+          <span>−</span><span>ΔV₁</span><input type="number" id="v1" placeholder="V" step="0.01">
+          <span>÷</span>
+          <span>I₂</span><input type="number" id="i2" placeholder="A" step="0.001">
+          <span>−</span><span>I₁</span><input type="number" id="i1" placeholder="A" step="0.001">
+        </div>
+        <div style="margin-bottom:8px; font-size:13px; color:var(--muted)">Slope = <span class="slope-result" id="slopeResult">—</span> &nbsp; Units: Ω (ohms)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUESTIONS 6-7 -->
+  <div class="section">
+    <div class="section-header">Steps 6–7 — Interpretation</div>
+    <div class="section-body">
+      <div style="margin-bottom:20px;">
+        <label class="question-label">Step 6: What does the slope of your ΔV vs. I graph represent physically?</label>
+        <textarea class="response-field" placeholder="What quantity does the slope measure? What are its units? How do you know?"></textarea>
+      </div>
+      <div>
+        <label class="question-label">Step 7: Write the mathematical relationship (Ohm's Law). Use R for the slope value you found.</label>
+        <div class="ohm-equation" id="ohmEqDisplay">ΔV = ___ × I</div>
+        <p style="font-size:13px; color:var(--muted); text-align:center; margin-top:4px;">This relationship is known as <strong>Ohm's Law</strong>. A resistor that follows this linear relationship is called an <em>ohmic</em> material.</p>
+        <div style="margin-top:16px;">
+          <label class="question-label">Write Ohm's Law with your measured R value:</label>
+          <textarea class="response-field" style="min-height:50px;" placeholder="e.g.  ΔV = 22 × I"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 8 - % DIFFERENCE -->
+  <div class="section">
+    <div class="section-header">Step 8 — Percent Difference</div>
+    <div class="section-body">
+      <p style="margin-bottom:16px;">Compare your measured resistance (slope) to the rated value on the resistor. A small percent difference means your experiment was accurate!</p>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Percent difference = |R<sub>measured</sub> − R<sub>rated</sub>| / R<sub>rated</sub> × 100%</p>
+      <div class="percent-calc">
+        <span style="font-size:14px;">R<sub>rated</sub></span>
+        <input type="number" id="rRated" placeholder="Ω" style="width:90px; padding:6px 10px; border:1px solid var(--border); border-radius:4px; font-family:'Space Mono',monospace; font-size:13px; text-align:center; outline:none;">
+        <span style="font-size:14px;">R<sub>measured</sub></span>
+        <input type="number" id="rMeasured" placeholder="Ω (slope)" style="width:110px; padding:6px 10px; border:1px solid var(--border); border-radius:4px; font-family:'Space Mono',monospace; font-size:13px; text-align:center; outline:none;">
+        <span class="pct-result" id="pctResult">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONCLUSION -->
+  <div class="section">
+    <div class="section-header">Conclusion</div>
+    <div class="section-body">
+      <p style="margin-bottom:14px; font-size:14px; color:var(--muted);">In complete sentences, address each of the following:</p>
+      <ul class="bullet-list" style="margin-bottom:16px; font-size:14px; color:var(--muted);">
+        <li>State Ohm's Law, defining all symbols.</li>
+        <li>Describe what the slope of your graph represents.</li>
+        <li>Explain how you know whether a material is "ohmic."</li>
+      </ul>
+      <textarea class="response-field" style="min-height:160px;" placeholder="Write your conclusion here..."></textarea>
+    </div>
+  </div>
+
+  <!-- EXTENSION -->
+  <div class="section">
+    <div class="section-header">Extension — The Light Bulb</div>
+    <div class="section-body">
+      <div class="extension-toggle" id="extToggle">
+        <div class="toggle-switch on" id="extSwitch"></div>
+        <span style="font-size:14px; color:var(--muted);">Enable Extension (light bulb)</span>
+      </div>
+
+      <div class="extension-section visible" id="extSection">
+        <p style="margin-bottom:16px;">Replace the ceramic resistor with a light bulb filament. Collect ΔV and I data the same way. Notice anything different?</p>
+
+        <div class="controls-row">
+          <div class="control-group">
+            <label>Power Supply Voltage (Bulb)</label>
+            <div class="voltage-slider-wrap">
+              <input type="range" min="0" max="6" step="0.25" value="0" id="voltageSliderB">
+              <span class="readout" id="voltageReadoutB">0.0 V</span>
+            </div>
+          </div>
+        </div>
+        <div class="instruments">
+          <div class="instrument">
+            <div class="inst-label">Voltmeter (ΔV)</div>
+            <div class="inst-value" id="dmm_vb">0.00</div>
+            <div class="inst-unit">volts</div>
+          </div>
+          <div class="instrument red-display">
+            <div class="inst-label">Ammeter (I)</div>
+            <div class="inst-value" id="dmm_ab">0.000</div>
+            <div class="inst-unit">amperes</div>
+          </div>
+        </div>
+        <button class="measure-btn" id="recordBtnB">⊕ Record Bulb Reading</button>
+
+        <div style="margin-top:20px;">
+          <p style="margin-bottom:10px; font-size:14px;"><span class="step-num">BULB DATA</span></p>
+          <div class="data-table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>ΔV (V)</th><th>I (A)</th><th></th></tr></thead>
+              <tbody id="dataBodyB">
+                <tr class="empty-row"><td colspan="4">No bulb data yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <div class="chart-container" style="height:280px;">
+            <canvas id="bulbChart" role="img" aria-label="Scatter plot of voltage vs current for light bulb">Plot of ΔV vs. I for bulb</canvas>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;">
+          <div style="margin-bottom:20px;">
+            <label class="question-label">EXT-1: Is the bulb graph linear? Describe its shape.</label>
+            <textarea class="response-field"></textarea>
+          </div>
+          <div style="margin-bottom:20px;">
+            <label class="question-label">EXT-2: Try plotting ΔV vs. I². What does this tell you?</label>
+            <textarea class="response-field"></textarea>
+          </div>
+          <div>
+            <label class="question-label">EXT-3: Why does the bulb behave differently from the resistor? (Hint: temperature)</label>
+            <textarea class="response-field"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end content -->
+
+<button class="print-btn" onclick="window.print()">🖨 Print / Save PDF</button>
+
+<script>
+let selectedR = 22;
+let dataPoints = [];
+let dataPointsB = [];
+let chart, bulbChart;
+
+function addNoise(v, frac) {
+  return v * (1 + (Math.random() - 0.5) * frac);
+}
+
+function updateCircuit() {
+  const v = parseFloat(document.getElementById('voltageSlider').value);
+  const current = v / selectedR;
+  const vNoisy = addNoise(v, 0.02);
+  const iNoisy = addNoise(current, 0.03);
+  document.getElementById('voltageReadout').textContent = v.toFixed(1) + ' V';
+  document.getElementById('dmm_v').textContent = vNoisy.toFixed(2);
+  document.getElementById('dmm_a').textContent = iNoisy.toFixed(3);
+  document.getElementById('voltageLabel').textContent = 'ΔV = ' + v.toFixed(1) + ' V';
+  document.getElementById('currentLabel').textContent = 'I = ' + iNoisy.toFixed(3) + ' A';
+  document.getElementById('circuitRval').textContent = selectedR + 'Ω';
+  return { v: vNoisy, i: iNoisy };
+}
+
+document.getElementById('voltageSlider').addEventListener('input', updateCircuit);
+
+document.getElementById('rButtons').addEventListener('click', function(e) {
+  if (e.target.classList.contains('r-btn')) {
+    document.querySelectorAll('.r-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    selectedR = parseInt(e.target.dataset.r);
+    document.getElementById('tableRval').textContent = selectedR;
+    updateCircuit();
+  }
+});
+
+document.getElementById('recordBtn').addEventListener('click', function() {
+  const { v, i } = updateCircuit();
+  if (parseFloat(document.getElementById('voltageSlider').value) === 0) {
+    alert('Set a voltage greater than 0 first!'); return;
+  }
+  dataPoints.push({ v, i });
+  renderTable();
+  updateChart();
+});
+
+function renderTable() {
+  const tbody = document.getElementById('dataBody');
+  if (dataPoints.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No data yet — use the controls above and click Record Reading</td></tr>';
+    return;
+  }
+  tbody.innerHTML = dataPoints.map((pt, idx) =>
+    `<tr>
+      <td>${idx+1}</td>
+      <td class="td-num">${pt.v.toFixed(2)}</td>
+      <td class="td-num">${pt.i.toFixed(3)}</td>
+      <td><button class="del-btn" data-idx="${idx}">✕</button></td>
+    </tr>`
+  ).join('');
+}
+
+document.getElementById('dataBody').addEventListener('click', function(e) {
+  if (e.target.classList.contains('del-btn')) {
+    dataPoints.splice(parseInt(e.target.dataset.idx), 1);
+    renderTable(); updateChart();
+  }
+});
+
+function linRegress(pts) {
+  const n = pts.length;
+  if (n < 2) return null;
+  const xs = pts.map(p => p.i), ys = pts.map(p => p.v);
+  const sx = xs.reduce((a,b)=>a+b,0), sy = ys.reduce((a,b)=>a+b,0);
+  const sxx = xs.reduce((a,b)=>a+b*b,0), sxy = xs.reduce((a,x,i)=>a+x*ys[i],0);
+  const m = (n*sxy - sx*sy) / (n*sxx - sx*sx);
+  const b = (sy - m*sx) / n;
+  return { m, b };
+}
+
+function updateChart() {
+  if (!chart) initChart();
+  const pts = dataPoints.map(p => ({ x: parseFloat(p.i.toFixed(4)), y: parseFloat(p.v.toFixed(3)) }));
+  chart.data.datasets[0].data = pts;
+  if (dataPoints.length >= 2) {
+    const reg = linRegress(dataPoints);
+    const xs = dataPoints.map(p=>p.i);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs);
+    chart.data.datasets[1].data = [
+      { x: 0, y: reg.b },
+      { x: x1 * 1.1, y: reg.m * x1 * 1.1 + reg.b }
+    ];
+    document.getElementById('ohmEqDisplay').textContent = 'ΔV = ' + reg.m.toFixed(1) + ' × I';
+  } else {
+    chart.data.datasets[1].data = [];
+  }
+  chart.update();
+}
+
+function initChart() {
+  chart = new Chart(document.getElementById('myChart'), {
+    type: 'scatter',
+    data: {
+      datasets: [
+        {
+          label: 'Data points',
+          data: [],
+          backgroundColor: '#2a5fa5',
+          pointRadius: 7,
+          pointHoverRadius: 9,
+        },
+        {
+          label: 'Best-fit line',
+          data: [],
+          type: 'line',
+          borderColor: '#c0392b',
+          borderWidth: 2,
+          borderDash: [6,3],
+          pointRadius: 0,
+          fill: false,
+          tension: 0,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `(I=${ctx.parsed.x.toFixed(3)} A, ΔV=${ctx.parsed.y.toFixed(2)} V)`
+          }
+        }
+      },
+      scales: {
+        x: {
+          title: { display: true, text: 'Current I (A)', font: { family: 'Space Mono', size: 12 } },
+          min: 0,
+          grid: { color: '#d8e4f5' }
+        },
+        y: {
+          title: { display: true, text: 'Potential Difference ΔV (V)', font: { family: 'Space Mono', size: 12 } },
+          min: 0,
+          grid: { color: '#d8e4f5' }
+        }
+      }
+    }
+  });
+}
+initChart();
+
+// Slope calculator
+['v1','v2','i1','i2'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calcSlope);
+});
+function calcSlope() {
+  const v1 = parseFloat(document.getElementById('v1').value);
+  const v2 = parseFloat(document.getElementById('v2').value);
+  const i1 = parseFloat(document.getElementById('i1').value);
+  const i2 = parseFloat(document.getElementById('i2').value);
+  if (!isNaN(v1) && !isNaN(v2) && !isNaN(i1) && !isNaN(i2) && (i2-i1) !== 0) {
+    const slope = (v2-v1)/(i2-i1);
+    document.getElementById('slopeResult').textContent = slope.toFixed(2) + ' Ω';
+  }
+}
+
+// Percent difference
+['rRated','rMeasured'].forEach(id => {
+  document.getElementById(id).addEventListener('input', calcPct);
+});
+function calcPct() {
+  const r = parseFloat(document.getElementById('rRated').value);
+  const m = parseFloat(document.getElementById('rMeasured').value);
+  if (!isNaN(r) && !isNaN(m) && r !== 0) {
+    const pct = Math.abs(m-r)/r*100;
+    document.getElementById('pctResult').textContent = pct.toFixed(1) + '%';
+  }
+}
+
+// Sketch canvas
+const canvas = document.getElementById('sketchCanvas');
+const ctx2 = canvas.getContext('2d');
+let drawing = false;
+
+function drawGrid() {
+  ctx2.clearRect(0,0,canvas.width,canvas.height);
+  ctx2.strokeStyle = '#d8e4f5'; ctx2.lineWidth = 1;
+  for (let x=0; x<=canvas.width; x+=40) { ctx2.beginPath(); ctx2.moveTo(x,0); ctx2.lineTo(x,canvas.height); ctx2.stroke(); }
+  for (let y=0; y<=canvas.height; y+=40) { ctx2.beginPath(); ctx2.moveTo(0,y); ctx2.lineTo(canvas.width,y); ctx2.stroke(); }
+  ctx2.strokeStyle = '#b5c8e8'; ctx2.lineWidth = 1.5;
+  ctx2.beginPath(); ctx2.moveTo(40,10); ctx2.lineTo(40,canvas.height-20); ctx2.stroke();
+  ctx2.beginPath(); ctx2.moveTo(30,canvas.height-20); ctx2.lineTo(canvas.width-10,canvas.height-20); ctx2.stroke();
+  ctx2.fillStyle = '#8899aa'; ctx2.font = '11px Space Mono, monospace';
+  ctx2.fillText('ΔV', 44, 22);
+  ctx2.fillText('I', canvas.width-20, canvas.height-22);
+}
+drawGrid();
+
+function getPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width, scaleY = canvas.height / rect.height;
+  const src = e.touches ? e.touches[0] : e;
+  return { x: (src.clientX - rect.left)*scaleX, y: (src.clientY - rect.top)*scaleY };
+}
+canvas.addEventListener('mousedown', e => { drawing=true; const p=getPos(e); ctx2.beginPath(); ctx2.moveTo(p.x,p.y); });
+canvas.addEventListener('mousemove', e => {
+  if (!drawing) return;
+  const p=getPos(e);
+  ctx2.lineWidth=2.5; ctx2.strokeStyle='#1a1a18'; ctx2.lineCap='round'; ctx2.lineJoin='round';
+  ctx2.lineTo(p.x,p.y); ctx2.stroke(); ctx2.beginPath(); ctx2.moveTo(p.x,p.y);
+});
+canvas.addEventListener('mouseup', ()=>drawing=false);
+canvas.addEventListener('mouseleave', ()=>drawing=false);
+canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing=true; const p=getPos(e); ctx2.beginPath(); ctx2.moveTo(p.x,p.y); }, {passive:false});
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault(); if(!drawing) return;
+  const p=getPos(e); ctx2.lineWidth=2.5; ctx2.strokeStyle='#1a1a18'; ctx2.lineCap='round'; ctx2.lineJoin='round';
+  ctx2.lineTo(p.x,p.y); ctx2.stroke(); ctx2.beginPath(); ctx2.moveTo(p.x,p.y);
+}, {passive:false});
+canvas.addEventListener('touchend', ()=>drawing=false);
+document.getElementById('clearSketch').addEventListener('click', drawGrid);
+
+// Extension toggle
+const extSwitch = document.getElementById('extSwitch');
+document.getElementById('extToggle').addEventListener('click', function() {
+  extSwitch.classList.toggle('on');
+  document.getElementById('extSection').classList.toggle('visible');
+});
+
+// Bulb simulation — non-ohmic tungsten filament
+// R increases with temperature, which increases with power (V*I ≈ V²/R₀)
+// Model: R(V) = R₀ * (1 + k * V^1.6)  so at low V → R≈R₀ (steep slope),
+// at high V → R grows → I flattens → curve is concave-down on ΔV vs I axes
+// matching the filament lamp shape in the reference image
+const R0_bulb = 4;   // cold resistance (Ω) — steep initial slope
+const k_bulb = 0.55; // how fast R grows with voltage
+
+function bulbResistance(v) { return R0_bulb * (1 + k_bulb * Math.pow(Math.max(v,0), 1.6)); }
+function bulbCurrent(v)    { return v / bulbResistance(v); }
+
+function updateBulbCircuit() {
+  const v = parseFloat(document.getElementById('voltageSliderB').value);
+  const current = bulbCurrent(v);
+  const vN = addNoise(v, 0.02), iN = addNoise(current, 0.03);
+  document.getElementById('voltageReadoutB').textContent = v.toFixed(2) + ' V';
+  document.getElementById('dmm_vb').textContent = vN.toFixed(2);
+  document.getElementById('dmm_ab').textContent = iN.toFixed(3);
+  return { v: vN, i: iN };
+}
+document.getElementById('voltageSliderB').addEventListener('input', updateBulbCircuit);
+
+document.getElementById('recordBtnB').addEventListener('click', function() {
+  const { v, i } = updateBulbCircuit();
+  if (parseFloat(document.getElementById('voltageSliderB').value) === 0) { alert('Set a voltage first!'); return; }
+  dataPointsB.push({ v, i });
+  renderTableB(); if (bulbChart) updateBulbChart();
+});
+
+function renderTableB() {
+  const tbody = document.getElementById('dataBodyB');
+  if (dataPointsB.length === 0) { tbody.innerHTML = '<tr class="empty-row"><td colspan="4">No bulb data yet</td></tr>'; return; }
+  tbody.innerHTML = dataPointsB.map((pt, idx) =>
+    `<tr><td>${idx+1}</td><td class="td-num">${pt.v.toFixed(2)}</td><td class="td-num">${pt.i.toFixed(3)}</td><td><button class="del-btn" data-idx="${idx}" data-set="B">✕</button></td></tr>`
+  ).join('');
+}
+
+document.getElementById('dataBodyB').addEventListener('click', function(e) {
+  if (e.target.classList.contains('del-btn')) {
+    dataPointsB.splice(parseInt(e.target.dataset.idx), 1);
+    renderTableB(); if (bulbChart) updateBulbChart();
+  }
+});
+
+function initBulbChart() {
+  bulbChart = new Chart(document.getElementById('bulbChart'), {
+    type: 'scatter',
+    data: { datasets: [{ label: 'Bulb data', data: [], backgroundColor: '#e87020', pointRadius: 7 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { title: { display: true, text: 'Current I (A)', font: { family: 'Space Mono', size: 12 } }, min: 0, grid: { color: '#d8e4f5' } },
+        y: { title: { display: true, text: 'ΔV (V)', font: { family: 'Space Mono', size: 12 } }, min: 0, grid: { color: '#d8e4f5' } }
+      }
+    }
+  });
+}
+
+function updateBulbChart() {
+  bulbChart.data.datasets[0].data = dataPointsB.map(p => ({ x: parseFloat(p.i.toFixed(4)), y: parseFloat(p.v.toFixed(3)) }));
+  bulbChart.update();
+}
+
+// Init bulb chart on load since extension is enabled by default
+initBulbChart();
+</script>
+</body>
+</html>
